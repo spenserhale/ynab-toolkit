@@ -115,3 +115,19 @@ describe("ynab auth (e2e)", () => {
     expect(result.stdout).not.toContain("visible-secret");
   });
 });
+
+describe("ynab upgrade (e2e)", () => {
+  it("refuses to upgrade when running from source", async () => {
+    const result = await runCli(["upgrade", "--json"], tempDir());
+    expect(result.code).toBe(3);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("standalone binary");
+    expect(result.stderr).toContain("install.sh");
+  });
+
+  it("rejects --csv before doing anything", async () => {
+    const result = await runCli(["upgrade", "--csv"], tempDir());
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("--csv requires a list command");
+  });
+});

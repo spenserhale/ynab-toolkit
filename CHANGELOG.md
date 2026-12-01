@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `ynab upgrade` downloads the latest release binary, verifies its SHA256, and replaces the running executable. `--check` reports without installing, `--version` picks a release, `--dry-run` previews, and `--force` reinstalls or downgrades. Versions before this one need to rerun `install.sh` once to get it. There is no MCP tool for it, because it replaces the CLI binary.
+
+### Security
+
+- Standalone binaries no longer load `bunfig.toml` from the directory they run in. A `preload` entry there could run code.
+
 ## [0.2.0] - 2026-11-09
 
 ### Added

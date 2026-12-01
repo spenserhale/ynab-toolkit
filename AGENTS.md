@@ -39,7 +39,8 @@ packages/sdk/        Foundation: Zod types, HTTP client, config resolver, typed 
 packages/cli/        Stricli CLI — thin consumer of the SDK
   src/app.ts           Route map
   src/commands/        One file per command (auth/* manage keychain credentials)
-  src/lib/             auth.ts (testable auth logic, injected SecretStore), prompt.ts (hidden TTY prompt)
+  src/lib/             auth.ts (testable auth logic, injected SecretStore), prompt.ts (hidden TTY prompt), upgrade.ts (self-upgrade, injected deps)
+  src/version.ts       CLI_VERSION; a test keeps it equal to package.json
 packages/mcp/        FastMCP stdio server — thin consumer of the SDK
   src/index.ts         Server bootstrap
   src/tools/           Tool group registrations
