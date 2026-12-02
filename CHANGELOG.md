@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
 ### Added
 
 - `ynab upgrade` downloads the latest release binary, verifies its SHA256, checks that it runs, and replaces the running executable. `--check` reports without installing, `--version` picks a release, `--dry-run` previews, and `--force` reinstalls or downgrades. Versions before this one need to rerun `install.sh` once to get it. There is no MCP tool for it, because it replaces the CLI binary.
@@ -34,5 +36,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Every CLI command resolves config with `await loadConfig()`. A missing key exits 3 with a hint to run `ynab auth set ynab`.
 - `resolveConfig()` throws `YnabConfigError` (a `YnabError`) instead of a plain `Error`, and returns source metadata alongside `apiKey`, `baseUrl` and `budgetId`.
 
-[Unreleased]: https://github.com/spenserhale/ynab-toolkit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/spenserhale/ynab-toolkit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/spenserhale/ynab-toolkit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/spenserhale/ynab-toolkit/releases/tag/v0.2.0
