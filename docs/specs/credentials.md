@@ -5,7 +5,8 @@ description: Behavior spec for YNAB_API_KEY resolution and the auth commands.
 
 ## Resolution
 
-- `loadConfig(options)` (async) resolves `apiKey`, `baseUrl`, `budgetId` with precedence override > process env > nearest `.env` > OS keychain (credentials only) > default, and throws `YnabConfigError` when no API key is found.
+- `loadConfig(options)` (async) resolves `apiKey` and `budgetId` with precedence override > process env > nearest `.env` > OS keychain (credentials only) > default, and throws `YnabConfigError` when no API key is found.
+- `baseUrl` is `https://api.ynab.com/v1` unless an SDK caller passes an override. It is never read from env or `.env`, so a `.env` in the working folder can't send the token elsewhere.
 - `loadConfigState(options)` does the same without requiring an API key; `auth` and `config show` use it.
 - The keychain is read only for credential keys (`CREDENTIAL_KEYS = ["YNAB_API_KEY"]`) that overrides, env and `.env` did not supply.
 - The keychain is skipped when `secretStore === null` or `YNAB_KEYCHAIN` is `0|false|no|off` in env or `.env`; status `disabled`.

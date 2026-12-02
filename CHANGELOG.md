@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Standalone binaries no longer load `bunfig.toml` from the directory they run in. A `preload` entry there could run code.
 - Standalone binaries no longer let Bun load `.env` files from the directory they run in. Those could set any variable, such as `HTTPS_PROXY` and `NODE_TLS_REJECT_UNAUTHORIZED=0`, and so intercept requests. The toolkit still reads its own `YNAB_*` settings from `.env`, but no longer from `.env.local`, `.env.production`, and similar files.
+- `YNAB_BASE_URL` is no longer read from the environment or `.env`. A `.env` in the working folder, or any folder above it, could send the API token to another host. The API base URL is always `https://api.ynab.com/v1`; SDK callers can still pass `baseUrl` to `YnabClient` or as a `loadConfig()` override.
 
 ## [0.2.0] - 2026-11-09
 

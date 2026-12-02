@@ -8,7 +8,6 @@ description: How ynab-toolkit finds YNAB_API_KEY and other settings, and how to 
 | Env var | Purpose | Default |
 |---|---|---|
 | `YNAB_API_KEY` | YNAB Personal Access Token (secret) | none; required |
-| `YNAB_BASE_URL` | API base URL | `https://api.ynab.com/v1` |
 | `YNAB_BUDGET_ID` | Default budget for `--budget-id` / `budget_id` | YNAB's `last-used` |
 | `YNAB_KEYCHAIN` | `0`, `false`, `no` or `off` skips the OS keychain | keychain on |
 
@@ -21,7 +20,7 @@ explicit override (SDK caller) > process env > nearest .env > OS keychain (crede
 ```
 
 - **Process env** includes `op run`, CI secrets and an MCP host `env` block.
-- **Nearest `.env`**: the SDK walks up from the current directory and the closest file wins. When running from source, Bun also loads `./.env` into `process.env`; the toolkit still reports those values as `envfile:<path>`. Standalone binaries turn that off, so only the settings above are read and other variables in `.env` have no effect.
+- **Nearest `.env`**: the SDK walks up from the current directory and the closest file wins. When running from source, Bun also loads `./.env` into `process.env`; the toolkit still reports those values as `envfile:<path>`. Standalone binaries turn that off, so only the settings above are read and other variables in `.env` have no effect. Any `.env` found this way is trusted, so avoid running the CLI in folders you don't control: a planted `YNAB_API_KEY` would point your commands at someone else's budget.
 - **OS keychain**: service `ynab-toolkit`, entry `YNAB_API_KEY`, read through `Bun.secrets` (macOS Keychain, Linux libsecret, Windows Credential Manager). It is only consulted when nothing above supplied the key, so an explicit key never causes a keychain prompt.
 
 `ynab config show` prints each setting's winning source and the keychain status (`ok`, `disabled`, `unavailable`) without values. The MCP tool `ynab_config_status` returns the same data.

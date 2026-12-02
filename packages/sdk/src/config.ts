@@ -127,8 +127,12 @@ export function resolveConfigState(
   );
   if (!apiKey) credentialSources["YNAB_API_KEY"] = "missing";
 
-  let baseUrl = pick("baseUrl", "YNAB_BASE_URL", overrides.baseUrl, sources);
-  if (!baseUrl) {
+  // Never read from env or .env: a .env in the working folder or any parent would otherwise
+  // decide where the token is sent. SDK callers can still pass an override.
+  let baseUrl = overrides.baseUrl;
+  if (baseUrl) {
+    sources["baseUrl"] = "override";
+  } else {
     baseUrl = DEFAULT_BASE_URL;
     sources["baseUrl"] = "default";
   }
