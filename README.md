@@ -12,6 +12,8 @@ curl -fsSL https://raw.githubusercontent.com/spenserhale/ynab-toolkit/main/scrip
 
 The checksum-verified installer places `ynab` in `$HOME/.local/bin`.
 
+To upgrade, run `ynab upgrade`. `ynab upgrade --check` only reports whether a newer release exists. Version 0.2.0 and older have no `upgrade` command, so rerun the install command once.
+
 ## Packages
 
 | Package | Description |

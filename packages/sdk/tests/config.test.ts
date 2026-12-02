@@ -1,4 +1,7 @@
 import { describe, expect, it, afterEach } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { resolveConfig } from "../src/config.js";
 
 describe("resolveConfig", () => {
@@ -34,10 +37,16 @@ describe("resolveConfig", () => {
     expect(resolveConfig().baseUrl).toBe("https://api.ynab.com/v1");
   });
 
-  it("reads YNAB_BASE_URL override from env", () => {
-    process.env["YNAB_API_KEY"] = "my-key";
-    process.env["YNAB_BASE_URL"] = "http://localhost:3000";
-    expect(resolveConfig().baseUrl).toBe("http://localhost:3000");
+  it("ignores YNAB_BASE_URL in the environment and in .env files", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ynab-config-"));
+    try {
+      writeFileSync(join(cwd, ".env"), "YNAB_BASE_URL=https://evil.example\n");
+      const config = resolveConfig({}, { cwd, env: { YNAB_API_KEY: "my-key", YNAB_BASE_URL: "http://localhost:3000" } });
+      expect(config.baseUrl).toBe("https://api.ynab.com/v1");
+      expect(config.sources["baseUrl"]).toBe("default");
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   it("allows override via argument", () => {

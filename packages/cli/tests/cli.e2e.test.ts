@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
+import { constants, copyFileSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const bin = join(import.meta.dirname, "..", "src", "bin.ts");
 const dirs: string[] = [];
@@ -26,9 +26,10 @@ async function runCli(
   cwd: string,
   stdinText?: string,
   extraEnv: Record<string, string> = {},
+  runtime = "bun",
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   const proc = Bun.spawn({
-    cmd: ["bun", "run", bin, ...args],
+    cmd: [runtime, "run", bin, ...args],
     cwd,
     env: cleanEnv(cwd, extraEnv),
     stdin: stdinText === undefined ? "ignore" : new Blob([stdinText]),
@@ -113,5 +114,57 @@ describe("ynab auth (e2e)", () => {
     expect(payload.credentials.YNAB_API_KEY).toBe("set");
     expect(payload.credential_sources.YNAB_API_KEY).toBe("env");
     expect(result.stdout).not.toContain("visible-secret");
+  });
+});
+
+describe("ynab upgrade (e2e)", () => {
+  /**
+   * upgrade replaces process.execPath, so a broken guard would overwrite the Bun that runs these
+   * tests. Run it on a throwaway copy of Bun, with every request sent to a closed port.
+   */
+  let runtime = "";
+  beforeAll(() => {
+    // Not tempDir(): afterEach would delete it after the first test.
+    runtime = join(mkdtempSync(join(tmpdir(), "ynab-bun-")), process.platform === "win32" ? "bun.exe" : "bun");
+    copyFileSync(process.execPath, runtime, constants.COPYFILE_FICLONE);
+  });
+  afterAll(() => rmSync(dirname(runtime), { recursive: true, force: true }));
+
+  function runUpgradeCli(args: string[]) {
+    const closed = "http://127.0.0.1:9";
+    return runCli(["upgrade", ...args], tempDir(), undefined, { HTTPS_PROXY: closed, https_proxy: closed }, runtime);
+  }
+
+  it("refuses to upgrade when running from source", async () => {
+    const result = await runUpgradeCli(["--json"]);
+    expect(result.code).toBe(3);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("standalone binary");
+    expect(result.stderr).toContain("install.sh");
+    // Proof that the copy, not the real Bun, was the candidate for replacement.
+    expect(result.stderr).toContain(realpathSync(runtime));
+  });
+
+  it("rejects --csv before doing anything", async () => {
+    const result = await runUpgradeCli(["--csv"]);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("--csv requires a list command");
+  });
+
+  it("lets --json win over --csv", async () => {
+    const result = await runUpgradeCli(["--json", "--csv"]);
+    expect(result.code).toBe(3);
+  });
+
+  it("rejects --check with --version", async () => {
+    const result = await runUpgradeCli(["--check", "--version", "9.9.9"]);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain("--check");
+  });
+
+  it("maps an unreachable GitHub to exit 1 with nothing on stdout", async () => {
+    const result = await runUpgradeCli(["--check", "--json"]);
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe("");
   });
 });

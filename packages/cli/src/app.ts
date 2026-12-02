@@ -35,6 +35,9 @@ import { showConfigCommand } from "./commands/config/show.js";
 import { listMonthsCommand } from "./commands/months/list.js";
 import { getMonthCommand } from "./commands/months/get.js";
 
+import { upgradeCommand } from "./commands/upgrade.js";
+import { CLI_VERSION } from "./version.js";
+
 const routes = buildRouteMap({
   routes: {
     auth: buildRouteMap({
@@ -93,11 +96,12 @@ const routes = buildRouteMap({
       routes: { list: listMonthsCommand, get: getMonthCommand },
       docs: { brief: "List and get budget months" },
     }),
+    upgrade: upgradeCommand,
   },
   docs: { brief: "YNAB CLI — agent-native commands for You Need A Budget" },
 });
 
 export const app = buildApplication(routes, {
   name: "ynab",
-  versionInfo: { currentVersion: "0.2.0" },
+  versionInfo: { currentVersion: CLI_VERSION },
 });
