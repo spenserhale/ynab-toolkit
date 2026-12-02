@@ -5,8 +5,41 @@ on:
     inputs:
       tag: { description: Release tag to attach binaries to, required: true }
 permissions: { contents: write }
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  # Standalone binaries run in any folder, so they must not load Bun settings from it.
+  COMPILE_FLAGS: --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --minify
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "refs/tags/${{ env.TAG }}" }
+      - name: Check that the tag matches the CLI version
+        run: |
+          version=$(jq -r .version packages/cli/package.json)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match packages/cli/package.json version $version"
+            exit 1
+          fi
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun build packages/cli/src/bin.ts $COMPILE_FLAGS --target=bun-linux-x64 --outfile "$RUNNER_TEMP/ynab"
+      - name: Smoke test in a hostile folder
+        env: { YNAB_KEYCHAIN: "0", BIN: "${{ runner.temp }}/ynab" }
+        run: |
+          cd "$(mktemp -d)"
+          echo 'preload = ["./preload.ts"]' > bunfig.toml
+          echo 'require("node:fs").writeFileSync("preload-ran", "")' > preload.ts
+          # Bun's autoload reads .env.local; the toolkit's own reader only reads .env.
+          echo 'YNAB_BUDGET_ID=from-bun-autoload' > .env.local
+          version=$("$BIN" --version)
+          "$BIN" config show --json > config.json
+          if [ "$version" != "${TAG#v}" ]; then echo "::error::Binary reports $version, expected ${TAG#v}"; exit 1; fi
+          if [ -e preload-ran ]; then echo "::error::Binary ran a bunfig.toml preload"; exit 1; fi
+          if grep -q from-bun-autoload config.json; then echo "::error::Binary autoloaded a .env file"; exit 1; fi
   build:
+    needs: check
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -19,13 +52,14 @@ jobs:
           - { target: bun-windows-x64, asset: ynab-windows-x64.exe }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "refs/tags/${{ env.TAG }}" }
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - run: bun build packages/cli/src/bin.ts --compile --no-compile-autoload-bunfig --minify --target=${{ matrix.target }} --outfile packages/cli/dist/${{ matrix.asset }}
+      - run: bun build packages/cli/src/bin.ts $COMPILE_FLAGS --target=${{ matrix.target }} --outfile packages/cli/dist/${{ matrix.asset }}
       - run: cd packages/cli/dist && shasum -a 256 ${{ matrix.asset }} > ${{ matrix.asset }}.sha256
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name || inputs.tag }}
+          tag_name: ${{ env.TAG }}
           files: |
             packages/cli/dist/${{ matrix.asset }}
             packages/cli/dist/${{ matrix.asset }}.sha256

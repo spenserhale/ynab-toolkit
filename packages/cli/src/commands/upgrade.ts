@@ -15,7 +15,7 @@ export const upgradeCommand = buildCommand({
   docs: {
     brief: "Upgrade the standalone binary to the latest release",
     fullDescription:
-      "Downloads the matching binary from GitHub Releases, verifies its SHA256, and replaces the " +
+      "Downloads the matching binary from GitHub Releases, verifies its SHA256, checks that it runs, and replaces the " +
       "running executable. Works only for the binary installed by scripts/install.sh; --check works anywhere.",
   },
   parameters: {
@@ -29,8 +29,8 @@ export const upgradeCommand = buildCommand({
   },
   async func(this: void, flags: UpgradeFlags) {
     try {
-      // formatOutput rejects --csv for a single object, which would be too late here.
-      if (flags.csv) {
+      // formatOutput rejects --csv for a single object, which would be too late here. --json wins over --csv.
+      if (flags.csv && !flags.json) {
         throw new YnabValidationError("--csv requires a list command; this command returns a single object", {
           hint: "Use --toon (default) or --json",
         });

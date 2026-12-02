@@ -21,7 +21,7 @@ explicit override (SDK caller) > process env > nearest .env > OS keychain (crede
 ```
 
 - **Process env** includes `op run`, CI secrets and an MCP host `env` block.
-- **Nearest `.env`**: the SDK walks up from the current directory and the closest file wins. Bun also loads `./.env` into `process.env`; the toolkit still reports those values as `envfile:<path>`.
+- **Nearest `.env`**: the SDK walks up from the current directory and the closest file wins. When running from source, Bun also loads `./.env` into `process.env`; the toolkit still reports those values as `envfile:<path>`. Standalone binaries turn that off, so only the settings above are read and other variables in `.env` have no effect.
 - **OS keychain**: service `ynab-toolkit`, entry `YNAB_API_KEY`, read through `Bun.secrets` (macOS Keychain, Linux libsecret, Windows Credential Manager). It is only consulted when nothing above supplied the key, so an explicit key never causes a keychain prompt.
 
 `ynab config show` prints each setting's winning source and the keychain status (`ok`, `disabled`, `unavailable`) without values. The MCP tool `ynab_config_status` returns the same data.
@@ -76,7 +76,7 @@ The server reads the keychain on each tool call, so a rotated key applies withou
 
 ## Caveats
 
-- **macOS access dialog.** The binary that created an entry reads it silently. Another binary (Bun after an upgrade, a `bun build --compile` binary, a GUI MCP host launching Bun) can trigger "wants to use your confidential information". Choose **Always Allow**. Entries are visible in Keychain Access.app, and `security find-generic-password -s ynab-toolkit -a YNAB_API_KEY` finds them.
+- **macOS access dialog.** The binary that created an entry reads it silently. Another binary (Bun after an upgrade, `ynab` after `ynab upgrade`, a `bun build --compile` binary, a GUI MCP host launching Bun) can trigger "wants to use your confidential information". Choose **Always Allow**. Entries are visible in Keychain Access.app, and `security find-generic-password -s ynab-toolkit -a YNAB_API_KEY` finds them.
 - **Linux needs a Secret Service daemon** (GNOME Keyring or KWallet). Headless boxes and CI usually have none: the keychain reports `unavailable` and env keys keep working. Set `YNAB_KEYCHAIN=0` there to skip the lookup.
 - **Bun only.** The lookup uses `globalThis.Bun.secrets`. SDK consumers running on Node get `keychain.status: "unavailable"` and must supply the key through env or an override.
 - **At rest, not at runtime.** The keychain keeps the token off disk in plaintext. It does not protect against code already running as your user.

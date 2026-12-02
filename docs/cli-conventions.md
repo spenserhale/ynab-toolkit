@@ -17,7 +17,7 @@ Use this guide when adding or changing CLI commands in `packages/cli/`. The CLI 
   All commands call `console.log(formatOutput(result, flags))` from `output.ts`; no format logic belongs in individual command files. `--json` output preserves raw milliunit integers.
 - **Enumerated, consistent exit codes** (shared across the Toolkits family):
   - `0` success (and `--dry-run`)
-  - `1` network error
+  - `1` network error, or a download that fails verification
   - `2` validation error
   - `3` config error (e.g. missing `YNAB_API_KEY`)
   - `4` not-found
