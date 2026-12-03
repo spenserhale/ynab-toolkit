@@ -10,7 +10,8 @@ A monorepo containing the SDK, CLI, and MCP server for the Ynab API.
 curl -fsSL https://raw.githubusercontent.com/spenserhale/ynab-toolkit/main/scripts/install.sh | sh
 ```
 
-The checksum-verified installer places `ynab` in `$HOME/.local/bin`.
+The checksum-verified installer places `ynab` in `$HOME/.local/bin`. The release
+workflow signs and notarizes both macOS binaries.
 
 To upgrade, run `ynab upgrade`. `ynab upgrade --check` only reports whether a newer release exists. Version 0.2.0 and older have no `upgrade` command, so rerun the install command once.
 
